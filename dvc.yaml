@@ -1,0 +1,24 @@
+stages:
+  preprocess:
+    cmd: python -m src.pipeline preprocess
+    deps:
+      - data/raw
+      - src
+    outs:
+      - data/processed
+
+  train_amazon:
+    cmd: python -m src.pipeline train_amazon
+    deps:
+      - data/processed
+      - src
+    outs:
+      - models/amazon/latest
+
+  train_sentiment140:
+    cmd: python -m src.pipeline train_sentiment140
+    deps:
+      - data/processed
+      - src
+    outs:
+      - models/sentiment140/latest

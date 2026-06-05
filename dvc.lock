@@ -1,0 +1,59 @@
+schema: '2.0'
+stages:
+  preprocess:
+    cmd: python -m src.pipeline preprocess
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 949ad5d5fb515275556043f108e2d909.dir
+      size: 936936
+      nfiles: 2
+    - path: src
+      hash: md5
+      md5: 5f4b132b79c29320aa4f646264a1d92b.dir
+      size: 113318
+      nfiles: 27
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 9d8ce25693196c232a61bda8e2d99758.dir
+      size: 242854
+      nfiles: 2
+  train_amazon:
+    cmd: python -m src.pipeline train_amazon
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: 9d8ce25693196c232a61bda8e2d99758.dir
+      size: 242854
+      nfiles: 2
+    - path: src
+      hash: md5
+      md5: 5f4b132b79c29320aa4f646264a1d92b.dir
+      size: 113318
+      nfiles: 27
+    outs:
+    - path: models/amazon/latest
+      hash: md5
+      md5: 382d4a216a8736d2756a90ea07403831.dir
+      size: 252780
+      nfiles: 4
+  train_sentiment140:
+    cmd: python -m src.pipeline train_sentiment140
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: 9d8ce25693196c232a61bda8e2d99758.dir
+      size: 242854
+      nfiles: 2
+    - path: src
+      hash: md5
+      md5: 5f4b132b79c29320aa4f646264a1d92b.dir
+      size: 113318
+      nfiles: 27
+    outs:
+    - path: models/sentiment140/latest
+      hash: md5
+      md5: d554e581e5bda950dff5ff0fe548e0ed.dir
+      size: 21951
+      nfiles: 4

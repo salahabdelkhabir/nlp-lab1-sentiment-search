@@ -1,0 +1,9 @@
+Dataset,Experiment,Samples,Features,Vectorize_Time_s,Train_Time_s,Test_Accuracy,Test_F1
+amazon,BoW (unigram),5000,109,0.026,0.02,0.999,0.999
+amazon,BoW (bigram),5000,379,0.05,0.026,0.999,0.999
+amazon,TF-IDF (unigram),5000,109,0.028,0.03,0.999,0.999
+amazon,TF-IDF (bigram),5000,379,0.043,0.024,0.999,0.999
+sentiment140,BoW (unigram),500,72,0.0,0.012,1.0,1.0
+sentiment140,BoW (bigram),500,161,0.006,0.004,1.0,1.0
+sentiment140,TF-IDF (unigram),500,72,0.002,0.004,1.0,1.0
+sentiment140,TF-IDF (bigram),500,161,0.004,0.006,1.0,1.0
