@@ -1,12 +1,36 @@
-# NLP Lab 1 — Sentiment Classification & Search Engine
+# Sentiment & Search Engine
 
-**Course:** NLP Intelligence System: From Raw Text to Production  
-**Weight:** 10% of course grade  
-**Assigned:** May 23 · **Due:** May 30 · 11:59 PM  
+[![CI](https://github.com/YOUR_USER/YOUR_REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USER/YOUR_REPO/actions/workflows/ci.yml)
 
-Build a production-grade NLP system with sentiment classifier and BM25 search engine on two contrasting real-world datasets: Amazon Fine Food Reviews (formal, multi-sentence, 5-star) and Sentiment140 (noisy tweets, binary). The same pipeline behaves differently on each — that's the lesson.
+A production-grade NLP system combining **sentiment classification** and **BM25 search** on two contrasting real-world datasets. Built with DVC, MLflow, FastAPI, and Docker — demonstrating the full ML lifecycle from data versioning to production deployment.
+
+**What makes this project different:** The same preprocessing pipeline behaves differently on formal Amazon reviews (~80% accuracy) vs noisy Twitter data (~76%). The results and analysis are fully documented with statistical significance testing.
 
 ---
+
+## Quick Start
+
+```bash
+pip install -r requirements.txt
+
+# Generate sample data (5K Amazon + 500 Sentiment140)
+python -m src.generate_sample_data
+
+# Preprocess + train + save models
+dvc repro
+
+# Start API
+uvicorn src.api:app --reload
+```
+
+### With Real Data
+
+```bash
+# Download 568K Amazon reviews + 1.6M tweets
+python scripts/download_data.py
+
+dvc repro
+```
 
 ## Architecture
 
@@ -99,8 +123,6 @@ stages:
 ```bash
 dvc repro          # Run full pipeline (preprocess → train both)
 dvc dag            # View pipeline graph
-dvc.yaml           # Pipeline definition
-dvc.lock           # Dependency checksums (reproducibility)
 ```
 
 > `dvc.lock` contains MD5 checksums of all inputs/outputs — ensuring exact reproducibility.
@@ -235,6 +257,39 @@ Empirically, BoW edges out TF-IDF in specific cases:
 
 ---
 
+## Transformer Classifier (DistilBERT)
+
+A fine-tuned DistilBERT model is included in `notebooks/03_distilbert_finetune.py` as a modern NLP baseline alongside the classical bag-of-words approach.
+
+### How it compares
+
+| Aspect | Classical (TF-IDF + LogReg) | Transformer (DistilBERT) |
+|--------|----------------------------|--------------------------|
+| **Core mechanism** | Word counts + IDF weighting | Contextual attention layers |
+| **Negation handling** | Treats "not" and "good" as separate features | Captures "not good" → negative |
+| **Training time** | ~1 minute (CPU) | ~10-30 minutes (GPU) |
+| **Inference latency** | ~1ms | ~10-50ms |
+| **Data requirements** | Works with 100+ samples | Benefits from 1,000+ samples |
+| **Interpretability** | Feature names are words | Attention maps (less direct) |
+
+DistilBERT typically adds **+2-5% accuracy** on real data, with largest gains on negation, sarcasm, and domain-specific language.
+
+### Run it
+
+```bash
+# Install extra deps
+pip install transformers datasets accelerate
+
+# Run the notebook
+python notebooks/03_distilbert_finetune.py
+
+# Or open in VS Code with # %% cells
+```
+
+Results and model weights are saved to `models/distilbert/`.
+
+---
+
 ## Word Embeddings
 
 The `WordEmbeddingVectorizer` in `src/vectorizers.py` supports GloVe and Word2Vec models. Embeddings capture **distributional semantics** — words with similar contexts have similar vectors.
@@ -311,6 +366,17 @@ Steps:
 ```
 
 **Dataset difference:** Amazon keeps 5 tokens per review on average. Sentiment140 reduces to ~1-2 tokens — tweets are noisier and contain less signal after cleaning. This is why Sentiment140 accuracy (76%) is lower than Amazon (80%).
+
+---
+
+## CI/CD
+
+Every push and pull request triggers automated testing via GitHub Actions:
+
+- **Python 3.10 & 3.11** matrix build
+- **24+ tests** with pytest
+- **Training pipeline** smoke test (both datasets)
+- Cached pip dependencies for fast runs
 
 ---
 
@@ -407,13 +473,13 @@ Tested on 50K Amazon reviews with sentiment-aware relevance:
 ## Project Structure
 
 ```
-NLP/
+```
 ├── src/
 │   ├── api.py              # FastAPI service (3 endpoints)
+│   ├── analysis.py         # Statistical significance, tuning, search eval, t-SNE
 │   ├── benchmark.py        # Vectorizer comparison benchmark
 │   ├── classifier.py       # MLflow-tracked LogisticRegression
 │   ├── config.py           # Dataclass configuration (5 configs)
-│   ├── download_data.py    # Kaggle API downloader
 │   ├── generate_sample_data.py  # Synthetic data generator
 │   ├── model_store.py      # Save/load trained pipelines
 │   ├── pipeline.py         # Training CLI entry point
@@ -422,24 +488,30 @@ NLP/
 │   ├── search_engine.py    # BM25 + sentiment filter
 │   ├── train.py            # Training orchestration
 │   └── vectorizers.py      # BoW, TF-IDF, BM25, Embeddings
-├── tests/                  # 21 pytest tests
+├── scripts/
+│   └── download_data.py    # Automated dataset downloader
+├── tests/                  # 21+ pytest tests
 │   ├── test_preprocessing.py
 │   ├── test_vectorizers.py
-│   └── test_search.py
+│   ├── test_search.py
+│   └── test_api.py
 ├── notebooks/
 │   ├── 01_eda.py           # Dataset exploration
-│   └── 02_embeddings.py    # Embedding visualization
+│   ├── 02_embeddings.py    # Embedding visualization
+│   └── 03_distilbert_finetune.py  # DistilBERT fine-tuning + comparison
 ├── models/                 # Saved pipelines (DVC-tracked)
 │   ├── amazon/latest/
 │   └── sentiment140/latest/
 ├── data/                   # Raw + processed (DVC-tracked)
 │   ├── raw/
 │   └── processed/
+├── results/                # Benchmark tables, confusion matrices, t-SNE
+├── .github/workflows/      # CI pipeline (runs tests on push/PR)
 ├── Dockerfile              # Multi-stage, non-root user
 ├── docker-compose.yml
-├── dvc.yaml                # Reproducible pipeline
-├── dvc.lock                # Pipeline dependency lock
-├── run.ps1 / run.sh        # Startup scripts
+├── dvc.yaml
+├── dvc.lock
+├── run.ps1 / run.sh
 └── .env.example
 ```
 
@@ -450,32 +522,37 @@ NLP/
 ```bash
 # 1. Install
 pip install -r requirements.txt
+python -c "import nltk; nltk.download('punkt', quiet=True); nltk.download('stopwords', quiet=True); nltk.download('wordnet', quiet=True)"
 
 # 2. Data (choose one)
-python -m src.download_data                    # Kaggle (real data)
-python -m src.generate_sample_data             # Synthetic (dev/test)
+python scripts/download_data.py               # Kaggle / Stanford (real data)
+python -m src.generate_sample_data            # Synthetic (dev/test)
 
 # 3. Preprocess + Train + Save (DVC)
 dvc repro
 
-# 4. Start API
-./run.ps1 dev          # Windows
-# or
+# 4. Start API (dev mode)
+cp .env.example .env   # then optionally set API_KEY
 uvicorn src.api:app --reload
 ```
 
 ## API
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/health` | GET | Service health + loaded pipelines |
-| `/predict` | POST | Sentiment classification |
-| `/search` | POST | BM25 document search |
+All endpoints optionally require `X-API-Key` header if `API_KEY` is set in `.env`.  
+Rate limiting is applied per IP (configurable via `RATE_LIMIT`, default `60/minute`).
 
-### Predict
+| Endpoint | Method | Auth | Rate Limit | Description |
+|----------|--------|------|------------|-------------|
+| `/health` | GET | Optional | 60/min | Service health + loaded pipelines |
+| `/predict` | POST | Optional | 60/min | Single text sentiment classification |
+| `/predict_batch` | POST | Optional | 20/min | Batch classify up to 100 texts |
+| `/search` | POST | Optional | 60/min | BM25 document search |
+
+### Predict (Single)
 ```bash
 curl -X POST http://localhost:8000/predict \
   -H "Content-Type: application/json" \
+  -H "X-API-Key: your-key-here" \
   -d '{"text": "I love this product it is amazing", "dataset": "amazon"}'
 ```
 ```json
@@ -483,6 +560,26 @@ curl -X POST http://localhost:8000/predict \
   "sentiment": "positive",
   "confidence": 0.997,
   "probabilities": {"negative": 0.001, "neutral": 0.002, "positive": 0.997}
+}
+```
+
+### Predict (Batch)
+```bash
+curl -X POST http://localhost:8000/predict_batch \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: your-key-here" \
+  -d '{
+    "texts": ["I love this", "Terrible product", "It is okay"],
+    "dataset": "amazon"
+  }'
+```
+```json
+{
+  "results": [
+    {"text": "I love this", "sentiment": "positive", ...},
+    {"text": "Terrible product", "sentiment": "negative", ...},
+    {"text": "It is okay", "sentiment": "neutral", ...}
+  ]
 }
 ```
 
@@ -541,10 +638,38 @@ Full experimental outputs — benchmark tables, confusion matrices, MLflow runs,
 python -m pytest tests/ -v
 ```
 
-21 tests covering:
+Tests cover:
 - Preprocessing (lowercase, punctuation, handles, URLs, stopwords, tokenizers)
 - Vectorizers (BoW, TF-IDF, BM25 fit/transform)
 - Search engine (filtering, ranking, empty queries)
+- API endpoints (health, predict validation, search validation)
+
+Tests run automatically on every push/PR via **GitHub Actions CI**.
+
+---
+
+## Model Card
+
+[`MODEL_CARD.md`](MODEL_CARD.md) follows the standard model card reporting format and documents:
+
+- **Intended use** and out-of-scope applications
+- **Factors** affecting performance (demographic bias, text length, noise)
+- **Metrics** per class and per dataset with statistical significance
+- **Ethical considerations** — label noise, class imbalance, stereotype amplification
+- **Caveats** — when to use TF-IDF vs DistilBERT, retraining cadence, monitoring
+
+---
+
+## Pre-commit Hooks
+
+Enable automated code quality checks before every commit:
+
+```bash
+pip install pre-commit
+pre-commit install
+```
+
+Runs: trailing whitespace, YAML/JSON/Toml validation, large file checks, merge conflict detection, flake8 linting, and mypy type checking on `src/` and `tests/`.
 
 ---
 
@@ -557,6 +682,7 @@ API_HOST=0.0.0.0
 API_PORT=8000
 API_WORKERS=2
 CORS_ORIGINS=*
+API_KEY=change-me-to-a-secure-key   # Set to enable API key auth (all endpoints)
 MLFLOW_TRACKING_URI=sqlite:///mlruns/mlflow.db
 ```
 

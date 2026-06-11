@@ -1,7 +1,11 @@
 [project]
-name = "nlp-lab1"
+name = "sentiment-search-engine"
 version = "1.0.0"
 requires-python = ">=3.10"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.flake8]
+max-line-length = 100
+extend-ignore = "E203,W503"

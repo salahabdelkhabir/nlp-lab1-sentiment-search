@@ -5,7 +5,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: nlp-lab1:latest
+    image: sentiment-search-engine:latest
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
@@ -16,6 +16,8 @@ services:
       - MLFLOW_TRACKING_URI=${MLFLOW_TRACKING_URI:-sqlite:///mlruns/mlflow.db}
       - CORS_ORIGINS=${CORS_ORIGINS:-*}
       - API_WORKERS=${API_WORKERS:-2}
+      - API_KEY=${API_KEY:-}
+      - RATE_LIMIT=${RATE_LIMIT:-60/minute}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]

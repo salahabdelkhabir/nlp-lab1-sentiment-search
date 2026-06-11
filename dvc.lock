@@ -10,9 +10,9 @@ stages:
       nfiles: 2
     - path: src
       hash: md5
-      md5: 5f4b132b79c29320aa4f646264a1d92b.dir
-      size: 113318
-      nfiles: 27
+      md5: 44a9a55ba489e245d155a236d14c4801.dir
+      size: 141944
+      nfiles: 29
     outs:
     - path: data/processed
       hash: md5
@@ -29,13 +29,13 @@ stages:
       nfiles: 2
     - path: src
       hash: md5
-      md5: 5f4b132b79c29320aa4f646264a1d92b.dir
-      size: 113318
-      nfiles: 27
+      md5: 44a9a55ba489e245d155a236d14c4801.dir
+      size: 141944
+      nfiles: 29
     outs:
     - path: models/amazon/latest
       hash: md5
-      md5: 382d4a216a8736d2756a90ea07403831.dir
+      md5: f580b7726d5ae79063483c530e09efc0.dir
       size: 252780
       nfiles: 4
   train_sentiment140:
@@ -48,12 +48,12 @@ stages:
       nfiles: 2
     - path: src
       hash: md5
-      md5: 5f4b132b79c29320aa4f646264a1d92b.dir
-      size: 113318
-      nfiles: 27
+      md5: 44a9a55ba489e245d155a236d14c4801.dir
+      size: 141944
+      nfiles: 29
     outs:
     - path: models/sentiment140/latest
       hash: md5
-      md5: d554e581e5bda950dff5ff0fe548e0ed.dir
+      md5: ea9de51fe0834158a0b66cc898b4af8a.dir
       size: 21951
       nfiles: 4
